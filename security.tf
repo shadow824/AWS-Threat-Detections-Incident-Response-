@@ -1,12 +1,5 @@
 # ---------- Member 5: Detection ----------
-
-resource "aws_guardduty_detector" "ir" {
-  enable                       = true
-  finding_publishing_frequency = "FIFTEEN_MINUTES"
-
-  tags = {
-    Name = "ir-guardduty-detector"
-  }
-}
+# The GuardDuty detector is defined in guardduty.tf (Member 1).
+# AWS allows only one detector per region, so it is not duplicated here.
 
 resource "aws_securityhub_account" "ir" {}
