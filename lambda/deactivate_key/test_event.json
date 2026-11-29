@@ -1,0 +1,16 @@
+{
+  "detail-type": "GuardDuty Finding",
+  "source": "aws.guardduty",
+  "detail": {
+    "type": "UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS",
+    "severity": 8,
+    "resource": {
+      "resourceType": "AccessKey",
+      "accessKeyDetails": {
+        "accessKeyId": "AKIAEXAMPLE1234567890",
+        "userName": "test-user",
+        "userType": "IAMUser"
+      }
+    }
+  }
+}
