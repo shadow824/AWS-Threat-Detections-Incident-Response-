@@ -1,0 +1,19 @@
+{
+  "detail-type": "Security Hub Findings - Custom Action",
+  "source": "aws.securityhub",
+  "resources": ["arn:aws:securityhub:us-east-1:123456789012:action/custom/IsolateEC2"],
+  "detail": {
+    "actionName": "Isolate EC2",
+    "findings": [
+      {
+        "Title": "SSH brute force against EC2 instance",
+        "Resources": [
+          {
+            "Type": "AwsEc2Instance",
+            "Id": "arn:aws:ec2:us-east-1:123456789012:instance/i-0123456789abcdef0"
+          }
+        ]
+      }
+    ]
+  }
+}
