@@ -22,7 +22,7 @@ Both Lambdas run with DRY_RUN=true by default (log only, no changes).
 | UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS | Exposed access keys | Credential Access | T1552 Unsecured Credentials |
 | UnauthorizedAccess:IAMUser/ConsoleLoginSuccess.B | Exposed access keys | Initial Access | T1078 Valid Accounts |
 | Stealth:IAMUser/CloudTrailLoggingDisabled | Exposed access keys | Defense Evasion | T1562 Impair Defenses |
-| PrivilegeEscalation:IAMUser/AdministrativeP Permissions | Exposed access keys | Privilege Escalation | T1098 Account Manipulation |
+| PrivilegeEscalation:IAMUser/AdministrativePermissions | Exposed access keys | Privilege Escalation | T1098 Account Manipulation |
 
 ## Notes
 
