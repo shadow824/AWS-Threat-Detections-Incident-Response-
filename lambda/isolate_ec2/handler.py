@@ -23,9 +23,16 @@ def get_isolation_sg(vpc_id):
 
 
 def lambda_handler(event, context):
-    instance_id = event["detail"]["resource"]["instanceDetails"]["instanceId"]
-    finding_type = event["detail"].get("type", "unknown")
-
+    detail = event["detail"]
+    if "findings" in detail:
+        # Security Hub custom action
+        finding = detail["findings"][0]
+        instance_id = finding["Resources"][0]["Id"].split("/")[-1]
+        finding_type = finding.get("Title", "securityhub-custom-action")
+    else:
+        # GuardDuty finding from EventBridge
+        instance_id = detail["resource"]["instanceDetails"]["instanceId"]
+        finding_type = detail.get("type", "unknown")
     if DRY_RUN:
         print(f"[DRY_RUN] would isolate {instance_id} for {finding_type}")
         return {"instance": instance_id, "dry_run": True}
