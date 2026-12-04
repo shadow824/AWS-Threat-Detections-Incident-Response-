@@ -1,0 +1,41 @@
+# Member 1 — required SNS recipient. Replace with an email address you can access.
+audit_alert_email = "you@example.com"
+
+project_name                  = "depi-team-5"
+aws_region                    = "us-east-1"
+log_retention_days             = 90
+s3_log_retention_days          = 365
+athena_bytes_scanned_cutoff    = 10737418240
+
+# Network foundation created by this root stack and monitored by Member 2.
+network_vpc_cidr       = "10.20.0.0/16"
+public_subnet_a_cidr   = "10.20.1.0/24"
+public_subnet_b_cidr   = "10.20.2.0/24"
+public_subnet_a_az     = "us-east-1a"
+public_subnet_b_az     = "us-east-1b"
+alb_ingress_cidr_ipv4  = "0.0.0.0/0" # Prefer your trusted public IP range.
+
+
+# Member 3 — the root automatically monitors Member 1 audit and Member 2 ALB log buckets.
+# Add only extra approved source buckets; do not repeat the existing two buckets.
+member3_monitored_buckets        = []
+member3_create_simulation_bucket = false
+member3_evidence_retention_days  = 7
+member3_enable_access_analyzer  = false
+member3_storage_role_name       = ""
+
+# Optional and potentially billable: use exact S3 bucket/prefix ARNs, for example
+# ["arn:aws:s3:::your-sensitive-bucket/"]. This updates the existing Member 1 trail.
+cloudtrail_data_event_bucket_arns = []
+
+# Member 4 — Security Assessment. All optional assessment services are enabled.
+# Review AWS pricing and obtain account-owner approval before terraform apply.
+member4_enable_config_rules = true
+member4_enable_inspector    = true
+member4_enable_macie        = true
+
+# Member 5 — account-level detection services are opt-in pending cost/account review
+member5_enable_guardduty         = false
+member5_enable_security_hub      = false
+member5_enable_detective         = false
+member5_enable_automatic_tagging = true

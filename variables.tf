@@ -1,195 +1,166 @@
-# ===================================================================
-# Variables - Audit Logs Module (Member 1)
-# ===================================================================
-# Security: All sensitive values should be passed via environment variables
-# or tfvars files (never committed). Use `terraform plan -var-file=secrets.tfvars`
-
-variable "account_id" {
-  description = "AWS Account ID (12 digits)"
+variable "project_name" {
+  description = "Short project identifier used in resource names."
   type        = string
-  validation {
-    condition     = length(var.account_id) == 12 && can(regex("^\\d{12}$", var.account_id))
-    error_message = "Account ID must be 12 digits."
-  }
+  default     = "depi-team-5"
 }
 
-variable "region" {
-  description = "AWS Region for resources"
+variable "aws_region" {
+  description = "AWS Region for the Audit Logs deployment."
   type        = string
   default     = "us-east-1"
-  validation {
-    condition     = can(regex("^[a-z]{2}-[a-z]+-\\d$", var.region))
-    error_message = "Region must be valid AWS region format (e.g., us-east-1)."
-  }
 }
 
-variable "environment" {
-  description = "Environment name for tagging"
-  type        = string
-  default     = "free-tier"
-  validation {
-    condition     = contains(["free-tier", "dev", "staging", "prod"], var.environment)
-    error_message = "Environment must be one of: free-tier, dev, staging, prod."
-  }
-}
-
-# ===================================================================
-# Organization / Free Tier Controls
-# ===================================================================
-variable "org_ready" {
-  description = "Set true when account joins AWS Organization (enables Organization Trail)"
-  type        = bool
-  default     = false
-}
-
-variable "is_free_tier" {
-  description = "Enables Free Tier cost optimizations (REJECT-only flow logs, limited data events)"
-  type        = bool
-  default     = true
-}
-
-# ===================================================================
-# Network Configuration (Member 2 needs)
-# ===================================================================
-variable "vpc_ids" {
-  description = "List of VPC IDs to enable Flow Logs for"
-  type        = list(string)
-  default     = []
-  validation {
-    condition     = alltrue([for id in var.vpc_ids : can(regex("^vpc-[a-f0-9]{8,17}$", id))])
-    error_message = "Each VPC ID must be valid format (vpc-xxxxxxxx)."
-  }
-}
-
-variable "flowlogs_traffic_type" {
-  description = "Traffic type for VPC Flow Logs: ALL (paid) or REJECT (free tier)"
-  type        = string
-  default     = "REJECT"
-  validation {
-    condition     = contains(["ALL", "REJECT", "ACCEPT"], var.flowlogs_traffic_type)
-    error_message = "Traffic type must be ALL, REJECT, or ACCEPT."
-  }
-}
-
-# ===================================================================
-# CloudTrail Data Events (Member 3 needs - S3 buckets to monitor)
-# ===================================================================
-variable "cloudtrail_data_event_buckets" {
-  description = "S3 bucket ARNs to enable CloudTrail Data Events for (costs money). Empty = no data events."
-  type        = list(string)
-  default     = []
-  validation {
-    condition     = alltrue([for arn in var.cloudtrail_data_event_buckets : can(regex("^arn:aws:s3:::[a-z0-9.-]+/?$", arn))])
-    error_message = "Each bucket ARN must be valid format (arn:aws:s3:::bucket-name/)."
-  }
-}
-
-# ===================================================================
-# AWS Config (Member 4 needs)
-# ===================================================================
-variable "config_resource_types" {
-  description = "Resource types to record in AWS Config (limit on Free Tier - keep under 10k items/month)"
-  type        = list(string)
-  default     = [
-    "AWS::EC2::Instance",
-    "AWS::EC2::SecurityGroup",
-    "AWS::IAM::Role",
-    "AWS::IAM::User",
-    "AWS::S3::Bucket",
-    "AWS::Lambda::Function"
-  ]
-}
-
-variable "config_recording_frequency" {
-  description = "Config snapshot delivery frequency"
-  type        = string
-  default     = "TwentyFour_Hours"
-  validation {
-    condition     = contains(["Continuous", "TwentyFour_Hours"], var.config_recording_frequency)
-    error_message = "Must be Continuous or TwentyFour_Hours."
-  }
-}
-
-# ===================================================================
-# GuardDuty (Member 5 needs)
-# ===================================================================
-variable "enable_guardduty" {
-  description = "Enable GuardDuty detector (30-day free trial, then paid)"
-  type        = bool
-  default     = true
-}
-
-variable "guardduty_publishing_frequency" {
-  description = "GuardDuty findings publishing frequency"
-  type        = string
-  default     = "FIFTEEN_MINUTES"
-  validation {
-    condition     = contains(["FIFTEEN_MINUTES", "ONE_HOUR", "SIX_HOURS"], var.guardduty_publishing_frequency)
-    error_message = "Must be FIFTEEN_MINUTES, ONE_HOUR, or SIX_HOURS."
-  }
-}
-
-# ===================================================================
-# Retention / Lifecycle (Compliance)
-# ===================================================================
-variable "retention_days_standard" {
-  description = "Days before transitioning to STANDARD_IA"
-  type        = number
-  default     = 30
-}
-
-variable "retention_days_glacier" {
-  description = "Days before transitioning to GLACIER"
+variable "log_retention_days" {
+  description = "CloudWatch Logs retention in days."
   type        = number
   default     = 90
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1827, 3653], var.log_retention_days)
+    error_message = "Choose a supported CloudWatch Logs retention period."
+  }
 }
 
-variable "retention_days_deep_archive" {
-  description = "Days before transitioning to DEEP_ARCHIVE"
+variable "s3_log_retention_days" {
+  description = "Number of days to retain delivered audit objects in S3."
   type        = number
   default     = 365
 }
 
-variable "retention_days_delete" {
-  description = "Days before permanent deletion (7 years = 2555 days for compliance)"
+variable "athena_bytes_scanned_cutoff" {
+  description = "Maximum bytes scanned per Athena query, in bytes."
   type        = number
-  default     = 2555
+  default     = 10737418240
 }
 
-# ===================================================================
-# KMS / Encryption
-# ===================================================================
-variable "kms_key_deletion_window" {
-  description = "KMS key deletion window in days (7-30)"
-  type        = number
-  default     = 30
-  validation {
-    condition     = var.kms_key_deletion_window >= 7 && var.kms_key_deletion_window <= 30
-    error_message = "Deletion window must be between 7 and 30 days."
-  }
-}
 
-# ===================================================================
-# Athena / Query Configuration
-# ===================================================================
-variable "athena_workgroup_name" {
-  description = "Athena workgroup name for audit queries"
+variable "network_vpc_cidr" {
+  description = "CIDR block for the project network VPC created by this root stack."
   type        = string
-  default     = "audit-logs-workgroup"
+  default     = "10.20.0.0/16"
 }
 
-# ===================================================================
-# Member IAM Roles (Least Privilege)
-# ===================================================================
-variable "member_iam_principals" {
-  description = "Map of member ID to IAM principal ARN that can assume read roles"
-  type        = map(string)
-  default     = {}
-  # Example:
-  # member_iam_principals = {
-  #   "member-2" = "arn:aws:iam::123456789012:role/team-network-role"
-  #   "member-3" = "arn:aws:iam::123456789012:role/team-storage-role"
-  #   "member-4" = "arn:aws:iam::123456789012:role/team-compliance-role"
-  #   "member-5" = "arn:aws:iam::123456789012:role/team-detection-role"
-  # }
+variable "public_subnet_a_cidr" {
+  description = "CIDR for the first public ALB subnet."
+  type        = string
+  default     = "10.20.1.0/24"
+}
+
+variable "public_subnet_b_cidr" {
+  description = "CIDR for the second public ALB subnet in another Availability Zone."
+  type        = string
+  default     = "10.20.2.0/24"
+}
+
+variable "public_subnet_a_az" {
+  description = "Availability Zone for the first public subnet."
+  type        = string
+  default     = "us-east-1a"
+}
+
+variable "public_subnet_b_az" {
+  description = "Availability Zone for the second public subnet."
+  type        = string
+  default     = "us-east-1b"
+}
+
+variable "alb_ingress_cidr_ipv4" {
+  description = "IPv4 CIDR allowed to reach the demo ALB on HTTP. Restrict this to a trusted range where possible."
+  type        = string
+  default     = "0.0.0.0/0"
+}
+
+
+# Member 3 — S3 Security integration. Empty/default values avoid changing logging
+# on existing production buckets or enabling chargeable CloudTrail data events.
+variable "member3_monitored_buckets" {
+  description = "Additional existing S3 bucket names to receive Member 3 server access logging. The root automatically includes the existing Member 1 audit bucket and Member 2 ALB log bucket. Do not repeat those buckets, include the Member 3 destination bucket, or include buckets whose logging is already managed elsewhere."
+  type        = list(string)
+  default     = []
+}
+
+variable "member3_create_simulation_bucket" {
+  description = "Create a separate dummy-data lab bucket for Member 3. Disabled by default."
+  type        = bool
+  default     = false
+}
+
+variable "member3_evidence_retention_days" {
+  description = "Default Object Lock GOVERNANCE retention on Member 3 evidence objects."
+  type        = number
+  default     = 7
+}
+
+variable "member3_enable_access_analyzer" {
+  description = "Create an account-level Access Analyzer for Member 3. Enable only after checking for an existing analyzer."
+  type        = bool
+  default     = false
+}
+
+variable "member3_storage_role_name" {
+  description = "Optional existing IAM role to receive Member 3's S3 evidence read policy. Empty means do not attach."
+  type        = string
+  default     = ""
+}
+
+variable "cloudtrail_data_event_bucket_arns" {
+  description = "Optional S3 bucket/prefix ARNs for CloudTrail object-level data events, e.g. arn:aws:s3:::bucket/. CloudTrail data events can incur additional charges."
+  type        = list(string)
+  default     = []
+}
+
+
+# Member 4 — Security Assessment. Paid/usage-based services remain opt-in.
+variable "member4_enable_config_rules" {
+  description = "Create Member 4 AWS Config managed compliance rules. Rule evaluations may incur charges."
+  type        = bool
+  default     = true
+}
+
+variable "member4_enable_inspector" {
+  description = "Enable Amazon Inspector EC2 scanning for Member 4. Usage may incur charges."
+  type        = bool
+  default     = true
+}
+
+variable "member4_enable_macie" {
+  description = "Enable Amazon Macie for Member 4. Usage may incur charges."
+  type        = bool
+  default     = true
+}
+
+
+# Member 5 — Detection & Response. Account-level services are opt-in to avoid surprise charges.
+variable "member5_enable_guardduty" {
+  type        = bool
+  default     = true
+  description = "Enable GuardDuty. Usage-based charges may apply; review account billing and existing detector before apply."
+}
+variable "member5_enable_security_hub" {
+  type        = bool
+  default     = false
+  description = "Enable Security Hub and the configured security standard. Usage-based charges may apply; review account status before apply."
+}
+variable "member5_enable_detective" {
+  type        = bool
+  default     = true
+  description = "Enable Amazon Detective. Usage-based charges may apply; review existing behavior graphs and billing before apply."
+}
+variable "member5_enable_automatic_tagging" {
+  type        = bool
+  default     = true
+  description = "Allow non-disruptive incident tagging via SSM Automation; no instance isolation or shutdown."
+}
+
+
+# Member 1 — Audit S3 change notifications.
+# Required input: Terraform prompts the operator for this value if it is not
+# supplied through terraform.tfvars or -var.
+variable "audit_alert_email" {
+  description = "Email address that will receive Audit S3 security alerts. Enter an address you can access; confirm the SNS subscription email after apply."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", var.audit_alert_email))
+    error_message = "Enter a valid email address for the SNS alert subscription."
+  }
 }

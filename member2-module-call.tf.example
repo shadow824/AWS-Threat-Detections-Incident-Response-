@@ -1,0 +1,16 @@
+# This is already wired into the supplied root main.tf.
+# Keep the existing versions.tf/backend/provider unchanged.
+module "member2_network_monitoring" {
+  source = "./member-2-network-monitoring-forensics/terraform"
+
+  project_name = var.project_name
+  aws_region   = var.aws_region
+  vpc_id       = aws_vpc.network.id
+
+  create_alb_logs_bucket = true
+  alb_logs_prefix        = "alb"
+
+  flow_logs_retention_days       = 90
+  alb_logs_retention_days        = 365
+  rejected_flows_alarm_threshold = 100
+}
